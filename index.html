@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hex → OKLCH Converter</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --muted:#9aa7bf;
+    --accent:#7dd3fc;
+    color-scheme: dark;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,system-ui, -apple-system; background:linear-gradient(180deg,#071025 0%, var(--bg) 100%); color:#e6eef8;}
+  .wrap{max-width:920px;margin:36px auto;padding:28px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; box-shadow: 0 6px 30px rgba(2,6,23,0.6);}
+  h1{margin:0 0 12px;font-weight:600}
+  p.lead{margin:0 0 18px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns: 1fr 340px; gap:20px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .input-row{display:flex;gap:8px;align-items:center}
+  input[type="text"]{
+    background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 12px;border-radius:8px;color:inherit;font-size:15px;min-width:0;
+    outline:none;box-shadow:none;
+  }
+  button {background:transparent;border:1px solid rgba(255,255,255,0.08);padding:8px 10px;border-radius:8px;color:var(--accent);cursor:pointer}
+  button.primary{background:linear-gradient(90deg, rgba(125,211,252,0.08), rgba(59,130,246,0.06));border:1px solid rgba(125,211,252,0.18); color:var(--accent)}
+  .swatch{height:180px;border-radius:10px;border:1px solid rgba(0,0,0,0.35);box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+  .info{padding:12px;background:rgba(255,255,255,0.01);border-radius:8px;margin-top:10px;border:1px solid rgba(255,255,255,0.02)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .stat{flex:1 1 100%;display:flex;justify-content:space-between;padding:10px;border-radius:8px;background:rgba(0,0,0,0.2);margin-top:8px}
+  code{background:rgba(0,0,0,0.25);padding:6px 8px;border-radius:6px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, monospace}
+  .copy{margin-left:8px;padding:6px 8px;border-radius:6px;border:0;background:rgba(255,255,255,0.03);color:var(--muted);cursor:pointer}
+  .small{font-size:13px;color:var(--muted)}
+  footer{margin-top:18px;font-size:13px;color:var(--muted)}
+  @media (max-width:880px){ .grid{grid-template-columns:1fr; } .swatch{height:140px} }
+</style>
+</head>
+<body>
+  <main class="wrap" role="main" aria-labelledby="title">
+    <h1 id="title">Hex → OKLCH color converter</h1>
+    <p class="lead">Enter a hex color (e.g. <code>#ff6b6b</code>) and the tool will display the color swatch and return OKLab and OKLCH values.</p>
+
+    <div class="grid" role="region" aria-label="converter">
+      <section>
+        <label for="hex">Hex color</label>
+        <div class="input-row">
+          <input id="hex" inputmode="text" autocomplete="off" placeholder="#1f8fd1 or 1f8fd1" value="#7dd3fc" />
+          <button id="update" class="primary">Convert</button>
+          <button id="random">Random</button>
+        </div>
+
+        <div class="info" style="margin-top:16px;">
+          <div class="row">
+            <div style="flex:1 1 160px">
+              <div class="small">Swatch</div>
+              <div id="swatch" class="swatch" role="img" aria-label="color preview"></div>
+            </div>
+            <div style="flex:1 1 160px">
+              <div class="small">Hex (normalized)</div>
+              <div class="row" style="margin-top:8px;">
+                <code id="hexNormalized">#7dd3fc</code>
+                <button class="copy" id="copyHex">Copy</button>
+              </div>
+
+              <div class="small" style="margin-top:8px">sRGB (0–255)</div>
+              <div class="row" style="margin-top:8px;">
+                <code id="srgb">—</code>
+                <button class="copy" id="copySRGB">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div class="small">OKLab</div>
+            <div class="stat" id="oklabStat"><div>—</div><div style="color:var(--muted)">L a b</div></div>
+
+            <div class="small">OKLCH</div>
+            <div class="stat" id="oklchStat"><div>—</div><div style="color:var(--muted)">L C h°</div></div>
+
+            <div class="small">Notes</div>
+            <div class="small" style="margin-top:8px;color:var(--muted)">You can paste the hex and press Enter or click Convert. Use the Random button to sample colors.</div>
+          </div>
+        </div>
+
+      </section>
+
+      <aside>
+        <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+          <div>
+            <div class="small">Examples</div>
+            <div style="margin-top:8px" class="row">
+              <button class="copy example" data-hex="#000000">#000</button>
+              <button class="copy example" data-hex="#ffffff">#fff</button>
+              <button class="copy example" data-hex="#ff6b6b">#ff6b6b</button>
+              <button class="copy example" data-hex="#0f172a">#0f172a</button>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Output precision</div>
+            <div style="margin-top:8px" class="small" id="precisionLabel">3 decimals</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="info">
+          <div class="small">Copy readouts</div>
+          <div class="row" style="margin-top:8px;">
+            <button id="copyOKLab" class="copy">Copy OKLab</button>
+            <button id="copyOKLCH" class="copy">Copy OKLCH</button>
+            <button id="copyCSS" class="copy">Copy CSS <code>oklch()</code></button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="info small">
+          <strong>How it works</strong>
+          <p style="margin:8px 0 0;color:var(--muted)">Hex → sRGB → linearize → LMS via matrix → cube root → OKLab matrix → compute C and hue for OKLCH.</p>
+        </div>
+
+        <footer>
+          <div class="small">Save this file and open in your browser. No external libs.</div>
+        </footer>
+      </aside>
+    </div>
+  </main>
+
+<script>
+/*
+  Hex -> OKLab -> OKLCH converter
+  Implementation based on Björn Ottosson's OKLab/OKLCH formulas.
+  All values are computed in JS; no external libraries required.
+*/
+
+const hexInput = document.getElementById('hex');
+const updateBtn = document.getElementById('update');
+const randomBtn = document.getElementById('random');
+const swatch = document.getElementById('swatch');
+const hexNormalized = document.getElementById('hexNormalized');
+const srgbEl = document.getElementById('srgb');
+const oklabStat = document.getElementById('oklabStat');
+const oklchStat = document.getElementById('oklchStat');
+
+const copyHexBtn = document.getElementById('copyHex');
+const copySRGBBtn = document.getElementById('copySRGB');
+const copyOKLabBtn = document.getElementById('copyOKLab');
+const copyOKLCHBtn = document.getElementById('copyOKLCH');
+const copyCSSBtn = document.getElementById('copyCSS');
+
+const examples = document.querySelectorAll('.example');
+
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+function parseHex(s){
+  if(!s) return null;
+  s = s.trim().replace(/^#/, '');
+  if(s.length === 3) s = s.split('').map(ch => ch+ch).join('');
+  if(s.length !== 6) return null;
+  if(!/^[0-9a-fA-F]{6}$/.test(s)) return null;
+  return '#' + s.toLowerCase();
+}
+
+function hexToSRGB(hex){
+  // return [r,g,b] in 0..255 integers
+  const s = hex.replace('#','');
+  const r = parseInt(s.slice(0,2),16);
+  const g = parseInt(s.slice(2,4),16);
+  const b = parseInt(s.slice(4,6),16);
+  return [r,g,b];
+}
+
+function srgbToLinearChannel(c){ // c in 0..1
+  if (c <= 0.04045) return c / 12.92;
+  return Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function linearToSRGBChannel(c){
+  if (c <= 0.0031308) return 12.92 * c;
+  return 1.055 * Math.pow(c, 1/2.4) - 0.055;
+}
+
+// Convert sRGB [0..255] -> linear sRGB [0..1]
+function srgbToLinear(rgb){
+  return rgb.map(v => srgbToLinearChannel(v/255));
+}
+
+// OKLab conversion
+function linearSRGBToOKLab(linear){
+  // linear: [R,G,B] each 0..1 (linear)
+  const [R,G,B] = linear;
+  // Convert linear sRGB to LMS (via the linear RGB -> XYZ -> LMS combined matrix used in OKLab definition)
+  // Using the matrix values from the OKLab spec:
+  const l = 0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B;
+  const m = 0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B;
+  const s = 0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B;
+
+  // cube root
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+
+  // OKLab matrix
+  const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+  const b = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+  return {L,a,b};
+}
+
+function oklabToOklch(okl){
+  const {L,a,b} = okl;
+  const C = Math.sqrt(a*a + b*b);
+  let h = Math.atan2(b, a) * (180 / Math.PI); // degrees
+  if (h < 0) h += 360;
+  // Return L (0..1 approx), C, h in degrees
+  return {L, C, h};
+}
+
+function formatNumber(x, decimals=3){
+  if (typeof x !== 'number' || !isFinite(x)) return '—';
+  return Number(x.toFixed(decimals));
+}
+
+function updateFromInput(){
+  const raw = hexInput.value;
+  const hx = parseHex(raw);
+  if(!hx){
+    alert('Invalid hex. Please enter 3 or 6 hex digits (with or without #). Example: #7dd3fc or 7dd3fc');
+    return;
+  }
+  const srgb = hexToSRGB(hx);
+  const linear = srgbToLinear(srgb);
+  const oklab = linearSRGBToOKLab(linear);
+  const oklch = oklabToOklch(oklab);
+
+  // update UI
+  swatch.style.background = hx;
+  hexNormalized.textContent = hx;
+  srgbEl.textContent = `${srgb[0]}, ${srgb[1]}, ${srgb[2]}`;
+
+  // OKLab L is often in 0..1 range; we'll show L in 0..100 scale (like many people expect)
+  const decimals = 3;
+  const Lperc = formatNumber(oklab.L * 100, decimals);
+  const a = formatNumber(oklab.a, decimals);
+  const b = formatNumber(oklab.b, decimals);
+
+  oklabStat.firstElementChild.textContent = `${Lperc} (L*), ${a} (a), ${b} (b)`;
+  oklabStat.lastElementChild.textContent = `L a b`;
+
+  const C = formatNumber(oklch.C, decimals);
+  const h = formatNumber(oklch.h, 2);
+  const Ldisp = Lperc;
+
+  oklchStat.firstElementChild.textContent = `${Ldisp}, ${C}, ${h}°`;
+  oklchStat.lastElementChild.textContent = `L C h°`;
+
+  // store last values for copy actions
+  last = {
+    hex: hx,
+    srgb,
+    oklab: {L: oklab.L, a: oklab.a, b: oklab.b},
+    oklch: {L: oklch.L, C: oklch.C, h: oklch.h}
+  };
+}
+
+// copy helpers
+async function copyText(txt){
+  try{
+    await navigator.clipboard.writeText(txt);
+    return true;
+  }catch(e){
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+    return false;
+  }
+}
+
+let last = null;
+
+updateBtn.addEventListener('click', updateFromInput);
+hexInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') updateFromInput(); });
+
+randomBtn.addEventListener('click', ()=>{
+  const r = Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0');
+  hexInput.value = '#' + r;
+  updateFromInput();
+});
+
+copyHexBtn.addEventListener('click', async ()=>{
+  if(!last) return;
+  await copyText(last.hex);
+  copyHexBtn.textContent = 'Copied';
+  setTimeout(()=>copyHexBtn.textContent='Copy',900);
+});
+
+copySRGBBtn.addEventListener('click', async ()=>{
+  if(!last) return;
+  await copyText(last.srgb.join(', '));
+  copySRGBBtn.textContent = 'Copied';
+  setTimeout(()=>copySRGBBtn.textContent='Copy',900);
+});
+
+copyOKLabBtn.addEventListener('click', async ()=>{
+  if(!last) return;
+  const L = formatNumber(last.oklab.L*100,3);
+  const a = formatNumber(last.oklab.a,3);
+  const b = formatNumber(last.oklab.b,3);
+  const s = `OKLab(${L}, ${a}, ${b})`;
+  await copyText(s);
+  copyOKLabBtn.textContent = 'Copied';
+  setTimeout(()=>copyOKLabBtn.textContent='Copy OKLab',900);
+});
+
+copyOKLCHBtn.addEventListener('click', async ()=>{
+  if(!last) return;
+  const L = formatNumber(last.oklch.L*100,3);
+  const C = formatNumber(last.oklch.C,3);
+  const h = formatNumber(last.oklch.h,2);
+  const s = `OKLCH(${L}% ${C} ${h}deg)`;
+  await copyText(s);
+  copyOKLCHBtn.textContent = 'Copied';
+  setTimeout(()=>copyOKLCHBtn.textContent='Copy OKLCH',900);
+});
+
+copyCSSBtn.addEventListener('click', async ()=>{
+  if(!last) return;
+  // CSS syntax: oklch( <lightness> <chroma> <hue> )
+  const L = formatNumber(last.oklch.L*100,3);
+  const C = formatNumber(last.oklch.C,3);
+  const h = formatNumber(last.oklch.h,2);
+  const css = `oklch(${L}% ${C} ${h}deg)`;
+  await copyText(css);
+  copyCSSBtn.textContent = 'Copied';
+  setTimeout(()=>copyCSSBtn.textContent='Copy CSS oklch()',900);
+});
+
+examples.forEach(btn=>{
+  btn.addEventListener('click', (e)=>{
+    const hx = e.currentTarget.dataset.hex;
+    hexInput.value = hx;
+    updateFromInput();
+  });
+});
+
+// init
+updateFromInput();
+</script>
+</body>
+</html>
